@@ -3,17 +3,17 @@ import path from "path";
 import { fileURLToPath } from "url";
 import { dirname } from "path";
 import pool from "./db.js"; // koneksi PostgreSQL
-import bcrypt from "bcrypt";
+// import bcrypt from "bcrypt";
 import flash from "express-flash";
 import session from "express-session";
 import multer from "multer";
+import hbs from "hbs";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
 
 const app = express();
 const port = 3000;
-
 
 // Middleware untuk membaca data dari form & JSON
 app.use(express.json());
@@ -26,6 +26,28 @@ app.use(express.static(path.join(__dirname, "src")));
 app.set("view engine", "hbs");
 app.set("views", path.join(__dirname, "src/views"));
 
+hbs.registerHelper('split', function (str) {
+  if (!str) return [];
+  // Pisahkan berdasarkan enter (\r\n atau \n)
+  return str.split(/[\r\n]+|\s{2,}/).map(s => s.trim()).filter(s => s.length > 0);
+});
+
+hbs.registerHelper('formatDate', function (date) {
+  if (!date) return "";
+  const d = new Date(date);
+  const options = { year: 'numeric', month: 'short' }; // contoh: "Jan 2023"
+  return d.toLocaleDateString('en-US', options);
+});
+
+// Kalau end_date kosong/null, tampilkan "Present"
+hbs.registerHelper('formatDateRange', function (start, end) {
+  const startText = start ? new Date(start).toLocaleDateString('id-ID', { year: 'numeric', month: 'short' }) : "";
+  const endText = end ? new Date(end).toLocaleDateString('id-ID', { year: 'numeric', month: 'short' }) : "Present";
+  return `${startText} - ${endText}`;
+});
+
+hbs.registerHelper('eq', (a, b) => a === b);
+
 app.use(session({
   secret: 'secretkey',
   resave: false,
@@ -33,6 +55,9 @@ app.use(session({
 }));
 app.use(flash());
 
+app.use("/js", express.static(path.join(path.resolve(), "src/js")));
+
+// buat upload file
 const storage = multer.diskStorage({
   destination: function (req, file, cb) {
     cb(null, './src/assets/uploads')
@@ -49,76 +74,62 @@ const upload = multer({ storage: storage })
 
 app.get("/", async (req, res) => {
   let userData;
-
   if (req.session.user) {
-    try {
-      const query = `SELECT profile FROM public.user WHERE email='${req.session.user.email}'`;
-      const result = await pool.query(query);
-
-      userData = {
-        name: req.session.user.name,
-        email: req.session.user.email,
-        profile: result.rows[0].profile,
-      };
-    } 
-    catch (err) {
-      console.error("Error ambil profile:", err);
-    }
+    const resultUser = await pool.query(
+      "SELECT * FROM public.users WHERE email=$1",
+      [req.session.user.email]
+    );
+    userData = resultUser.rows[0];
   }
 
-  // harus ada yang login, kalau nggak nanti undefined
-  res.render("index", { userData });
+  // Ambil semua experience dari DB
+  let experiences = [];
+  try {
+    const resultExp = await pool.query("SELECT * FROM experiences ORDER BY start_date DESC");
+    experiences = resultExp.rows;
+  } catch (err) {
+    console.error("Error fetch experiences:", err);
+  }
+
+   // Ambil semua projects
+  let projects = [];
+  try {
+    const resultProj = await pool.query("SELECT * FROM projects ORDER BY id DESC");
+    projects = resultProj.rows;
+  } catch (err) {
+    console.error("Error fetch projects:", err);
+  }
+
+  res.render("index", { userData, experiences, projects });
 });
+
 
 app.get("/logout", (req,res) => {
   req.session.destroy();
   res.redirect("/");
 });
 
-app.get("/contact", (req, res) => {
-  res.render("contact");
-});
 
-app.get("/project", (req, res) => {
-  res.render("project");
-});
-
-// ------------------- API -------------------
-
-// Tambah project baru
-app.post("/project", upload.single('image'), async (req, res) => {
-  const { projectname, startDate, endDate, description } = req.body;
-    const imageFilename = req.file ? req.file.filename : null;
-  // const { name, start, end, desc } = req.body;
-  // const image = req.file ? req.file.filename : null;
-
-  console.log("Data diterima:", req.body);
-  console.log("File diterima:", req.file);
-
+app.post("/experience/add", upload.single("logo"), async (req, res) => {
   try {
-    const query = `
-      INSERT INTO project ("projectname", "startDate", "endDate", "description", "image")
-      VALUES ($1, $2, $3, $4, $5)
-    `;
-    // await pool.query(query, [name, start, end, desc, image]);
-    await pool.query(query, [projectname, startDate, endDate, description, imageFilename]);
+    let { position, company, description, start_date, end_date, tech_stack } = req.body;
+    const logo = req.file ? req.file.filename : null;
 
-    console.log("Project berhasil masuk ke database!");
-    res.status(200).send("Project added successfully!");
-  } catch (err) {
-    console.error("Error tambah project:", err);
-    res.status(500).send("Terjadi kesalahan saat menambahkan project");
-  }
-});
+    // ubah string kosong jadi null
+    if (!end_date || end_date.trim() === "") {
+      end_date = null;
+    }
 
-// Ambil semua project
-app.get("/projects", async (req, res) => {
-  try {
-    const result = await pool.query('SELECT * FROM public."project" ORDER BY id ASC');
-    res.json(result.rows);
+    const result = await pool.query(`
+      INSERT INTO experiences (user_id, position, company, description, start_date, end_date, tech_stack, logo)
+      VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+      RETURNING *
+    `, [req.session.user.id, position, company, description, start_date, end_date, tech_stack, logo]);
+
+    res.json({ experience: result.rows[0] });
   } catch (err) {
-    console.error("Error ambil project:", err);
-    res.status(500).json({ error: "Gagal ambil data project" });
+    console.error(err);
+    res.status(500).json({ error: "Failed to add experience" });
   }
 });
 
@@ -134,70 +145,103 @@ app.get("/test-db", async (req, res) => {
   }
 });
 
-app.get("/login", login);
-app.post("/login", handleLogin);
+//UNTUK LOGIN
+app.get("/login", (req, res) => {
+  res.render("login", { message: req.flash("error") });
+});
 
-app.get("/register", register);
-app.post("/register", upload.single('profile'), handleRegister);
+app.post("/login", async (req, res) => {
+  const { email, password } = req.body;
 
-function register(req, res){
-  res.render("register", {message: req.flash("error") });
-}
+  try {
+    const result = await pool.query(`SELECT * FROM public.users WHERE email=$1`, [email]);
 
-async function handleRegister(req, res) {
-  let {name, email, password} = req.body;
+    if (result.rows.length === 0) {
+      req.flash("error", "Email tidak ditemukan");
+      return res.redirect("/login");
+    }
 
-  // return console.log(req.file); // biar muncul keterangan filenya di terminal
+    const user = result.rows[0];
 
-  const isRegistered = await pool.query(
-    `SELECT * FROM public.user WHERE email='${email}'`)
+    // Tanpa hash
+    if (password !== user.password) {
+      req.flash("error", "Password salah");
+      return res.redirect("/login");
+    }
 
-  if(isRegistered.rows.length > 0){
-    console.log("Email sudah terdaftar", email);
-    req.flash("error", "email sudah terdaftar");
-    return res.redirect("/register");
+    // Simpan data user di session
+    req.session.user = {
+      name: user.name,
+      email: user.email,
+    };
+
+    res.redirect("/");
+  } catch (err) {
+    console.error("Error saat login:", err);
+    res.status(500).send("Terjadi kesalahan saat login");
   }
+});
 
-  const hashedPassword = await bcrypt.hash(password, 10);
+app.get("/experience", async (req, res) => {
+  const experiences = await pool.query(
+    "SELECT * FROM experiences WHERE user_id=$1",
+    [req.session.user?.id || 1] // bisa diatur default
+  );
+  res.render("experience", {
+    user: req.session.user,
+    experiences: experiences.rows
+  });
+});
 
-  const query = `INSERT INTO public.user(email, password, name, profile) VALUES ('${email}', '${hashedPassword}', '${name}', '${req.file.filename}')`;
+app.delete("/experience/:id", async (req, res) => {
+  try {
+    const { id } = req.params;
 
-  console.log(req.body);
-  const result = await pool.query(query)
-  res.redirect("login");
-} 
+    // Hapus data berdasarkan ID
+    await pool.query("DELETE FROM experiences WHERE id = $1", [id]);
 
-function login(req, res){
-  res.render("login", {message:req.flash('error')});
-}
-
-async function handleLogin(req, res){
-  const {email, password} = req.body
-
-  const isRegistered = await pool.query(
-    `SELECT * FROM public.user WHERE email='${email}'`);
-  
-  if (isRegistered.rows.length === 0) return res.redirect("/login");
-  
-  const isMatch = await bcrypt.compare(password, isRegistered.rows[0].password)
-  
-  if(!isMatch){
-    req.flash ("error", "password salah");
-    return res.redirect('/login')
+    res.json({ success: true });
+  } catch (err) {
+    console.error("Error delete experience:", err);
+    res.status(500).json({ success: false, error: "Failed to delete experience" });
   }
+});
 
-  req.session.user = {
-    name : isRegistered.rows[0].name,
-    email : isRegistered.rows[0].email,
-  };
+// ===== ROUTES UNTUK PROJECTS =====
 
-  // req.session.destroy()
+// Add Project
+app.post("/project/add", upload.single("image"), async (req, res) => {
+  try {
+    let { projectname, description, techstack, link } = req.body;
+    const image = req.file ? req.file.filename : null;
 
-  res.redirect("/");
-    
-}
+    const result = await pool.query(`
+      INSERT INTO projects (user_id, projectname, image, description, techstack, link)
+      VALUES ($1, $2, $3, $4, $5, $6)
+      RETURNING *
+    `, [req.session.user.id, projectname, image, description, techstack, link]);
 
-// Jalankan server
+    res.json({ project: result.rows[0] });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: "Failed to add project" });
+  }
+});
+
+// Delete Project
+app.delete("/project/:id", async (req, res) => {
+  try {
+    const { id } = req.params;
+    await pool.query("DELETE FROM projects WHERE id = $1", [id]);
+    res.json({ success: true });
+  } catch (err) {
+    console.error("Error delete project:", err);
+    res.status(500).json({ success: false, error: "Failed to delete project" });
+  }
+});
+
+
+// ------------------- SERVER -------------------
 app.listen(port, () => {
   console.log(`✅ Server running at http://localhost:${port}`);
 });

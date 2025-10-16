@@ -4,9 +4,8 @@ async function addProject(event) {
   // Buat formData secara manual
   const formData = new FormData();
   formData.append("projectname", document.getElementById("projectname").value);
-  formData.append("startDate", document.getElementById("startDate").value);
-  formData.append("endDate", document.getElementById("endDate").value);
   formData.append("description", document.getElementById("description").value);
+  formData.append("techstack", document.getElementById("techstack").value);
   formData.append("image", document.getElementById("inputProjectImage").files[0]);
 
   try {
@@ -42,8 +41,8 @@ async function renderProjects() {
             ${p.image ? `<img src="/uploads/${p.image}" class="card-img-top" alt="${p.projectname}">` : ""}
             <div class="card-body">
               <h5 class="card-title">${p.projectname}</h5>
-              <p class="card-text"><strong>Duration:</strong> ${p.startDate} - ${p.endDate}</p>
               <p class="card-text">${p.description}</p>
+              <div class="mt-3 d-flex flex-wrap gap-2">${techstackBadges}</div>
             </div>
           </div>
         </div>

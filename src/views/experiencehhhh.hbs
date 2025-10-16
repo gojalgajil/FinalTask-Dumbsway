@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Experience</title>
+  <link rel="stylesheet" href="../assets/css/style.css">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/7.0.1/css/all.min.css">
+</head>
+<body>
+  <!-- Navbar -->
+  <nav class="navbar navbar-expand-lg bg-body-tertiary">
+    <div class="container-fluid">
+      <a class="navbar-brand" href="/">Home</a>
+      <div class="collapse navbar-collapse">
+        <ul class="navbar-nav ms-auto">
+          {{#if user}}
+            <li class="nav-item">
+              <a class="nav-link" href="/logout">Logout</a>
+            </li>
+          {{else}}
+            <li class="nav-item">
+              <a class="nav-link" href="/login">Login</a>
+            </li>
+          {{/if}}
+        </ul>
+      </div>
+    </div>
+  </nav>
+
+  <main class="container mt-5">
+    <h1 class="mb-4">Work Experiences</h1>
+
+    {{#if user}}
+      <button id="addExperienceBtn" class="btn btn-primary mb-3">+ Add Experience</button>
+    {{/if}}
+
+    <div id="experienceList">
+      {{#each experiences}}
+      <div class="card mb-3 p-3 shadow-sm d-flex flex-row align-items-start gap-3">
+        {{#if logo}}
+          <img src="/uploads/{{logo}}" alt="{{company}} logo" style="width:80px; height:80px; object-fit:contain; border-radius:8px;">
+        {{/if}}
+        <div>
+          <h3>{{position}}</h3>
+          <h5 class="text-muted">{{company}}</h5>
+          <p>{{description}}</p>
+          <small class="text-secondary">{{start_date}} - {{end_date}}</small>
+        </div>
+      </div>
+      {{/each}}
+    </div>
+
+    <!-- Add Experience Modal -->
+    <div id="addExperienceModal" style="display:none;">
+      <form id="addExperienceForm" enctype="multipart/form-data">
+        <input type="file" name="logo" accept="image/*">
+        <input type="text" name="position" placeholder="Position" required>
+        <input type="text" name="company" placeholder="Company" required>
+        <textarea name="description" placeholder="Description"></textarea>
+        <input type="date" name="start_date">
+        <div style="display:flex; gap:8px; align-items:center;">
+          <input type="date" name="end_date" id="end_date">
+          <label>
+            <input type="checkbox" id="presentCheckbox"> Present
+          </label>
+        </div>
+        <input type="text" name="tech_stack" placeholder="Tech Stack (pisahkan dengan koma)">
+        <button type="submit" class="btn btn-success mt-2">Save</button>
+      </form>
+    </div>
+  </main>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js"></script>
+  <script>
+    const checkbox = document.getElementById("presentCheckbox");
+    const endDateInput = document.getElementById("end_date");
+
+    checkbox?.addEventListener("change", () => {
+      if (checkbox.checked) {
+        endDateInput.disabled = true;
+        endDateInput.value = "Present";
+      } else {
+        endDateInput.disabled = false;
+        endDateInput.value = "";
+      }
+    });
+
+    document.getElementById("addExperienceForm")?.addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const formData = new FormData(e.target);
+
+  const res = await fetch("/experience/add", {
+    method: "POST",
+    body: formData
+  });
+
+  if (res.ok) {
+    const data = await res.json();
+    const exp = data.experience;
+
+    // Tambahkan card experience baru langsung ke DOM
+    const container = document.getElementById("experienceList");
+
+    const card = document.createElement("div");
+    card.className = "experience-card d-flex align-items-start gap-3 mb-4 p-3 border rounded shadow-sm";
+
+    const logoHtml = exp.logo ? `<img src="/uploads/${exp.logo}" alt="${exp.company} logo" style="width:80px; height:80px; object-fit:contain; border-radius:8px;">` : "";
+
+    card.innerHTML = `
+      ${logoHtml}
+      <div>
+        <h3>${exp.position}</h3>
+        <h5 class="text-muted">${exp.company}</h5>
+        <p>${exp.description}</p>
+        <small class="text-secondary">${exp.start_date} - ${exp.end_date}</small>
+      </div>
+    `;
+
+    container.prepend(card); // tambah di atas
+    document.getElementById("addExperienceModal").style.display = "none";
+    e.target.reset(); // reset form
+  } else {
+    alert("Failed to add experience");
+  }
+});
+
+  </script>
+</body>
+</html>

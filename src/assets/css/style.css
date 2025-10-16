@@ -1,119 +1,192 @@
-/* body {
-    font-family: "Comic Relief", system-ui;
-    font-weight: 400;
-    margin: 0;
-    padding: 20px;
-} */
-
-.profile{
-    /* display: flex;
-    justify-content: space-between;
-    align-items: flex-start;
-    gap: 30px; */
-    max-width: 1000px;
-    margin: 0 auto;
-    padding: 20px;
-
-}
-
-.title {
-    text-align: center;
-    font-size: 28px;
-    margin-bottom: 20px;
-}
-
-.isidata {
-    display: flex;
-  justify-content: space-between;
-  align-items: flex-start;
-  gap: 30px;
-  margin-bottom: 20px;
-}
-
-.biodata {
-    flex: 2;
-    /* text-align: left; */
-}
-
-.tombolkontak {
-    display: inline-block;
-    padding: 10px 20px;
-    margin: 10px 0;
-    border-radius: 20px;
-    background: black;
-    color: white;
-    font-weight: bold;
-}
-
-.kartu {
-    flex: 1;
-  box-shadow: 0 4px 8px rgb(223, 217, 217);
-  border-radius: 10px;
-  background: white;
+/* ==========================
+   GENERAL LAYOUT
+========================== */
+.profile {
+  max-width: 1000px;
+  margin: 0 auto;
   padding: 20px;
 }
 
-.text {
-    margin-bottom: 20px; /* kasih jarak antar section */
+html {
+  scroll-behavior: smooth;
 }
 
-.text h3 {
-    margin: 0;
-    font-weight: bold;
-}
-
-.text p {
-    margin: 8px 0;
-    font-size: 14px;
-    display: flex;
-    align-items: center;
-    gap: 8px; /* jarak icon dengan tulisan */
-}
-
+/* ==========================
+   NAVBAR
+========================== */
 .logo {
-    width: 90px;
-    height: auto;
+  width: 60px;
+  height: auto;
 }
 
-.nav-itemnav-item{   
-    padding-left: 30px;
+/* Wrapper menu kanan */
+.navbar-menu {
+  display: flex;
+  align-items: center;
+  gap: 1rem; /* jarak antar menu */
+  margin-left: auto; /* dorong ke kanan */
 }
 
-.nav-MyProject {
-    font-weight: bold;
-    padding-left: 20px;
+.stack a {
+  text-decoration: none;
+  color: #000;
 }
 
-.butt-contactme{
-    display: inline-block;
-    padding: 10px 20px;
-    margin: 10px 0;
-    border-radius: 20px;
-    background: black;
-    color: white;
-    font-weight: bold;
+.stack a:hover {
+  color: #00ff88;
 }
 
-.deskripsi {
-    margin-top: 20px;
+/* Pastikan container navbar rapi */
+.navbar .container-fluid {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+/* Tombol navbar */
+.navbar-buttons button {
+  border-radius: 10px;
+  font-weight: bold;
+  padding: 8px 20px;
+  cursor: pointer;
+  transition: 0.3s;
+}
+
+/* Tombol khusus */
+.butt-wa {
+  background: #03cd43;
+  color: white;
+  border: 2px solid #03cd43;
+}
+
+.butt-cv {
+  background: black;
+  color: white;
+}
+
+.butt-login {
+  background: #fff;
+  color: #000;
+}
+
+/* ==========================
+   BIO SECTION
+========================== */
+.bio-section {
+  display: flex !important; /* paksa sejajar */
+  align-items: center;
+  justify-content: center;
+  gap: 60px;
+  flex-wrap: nowrap;
+  padding: 40px;
+}
+
+@media (max-width: 768px) {
+  .bio-section {
+    flex-direction: column; /* responsif di HP */
+  }
+}
+
+/* Foto bio */
+.fotobio img {
+  width: 280px;
+  height: auto;
+  border-radius: 20px;
+  box-shadow: 0 4px 25px rgba(0, 0, 0, 0.1);
+}
+
+/* Teks bio */
+.textbio {
+  max-width: 600px;
+}
+
+.textbio h1 {
+  font-size: 2.8rem;
+  font-weight: 700;
+  color: #111;
+}
+
+.textbio h3 {
+  font-weight: 500;
+  color: #444;
+  margin-top: 5px;
+}
+
+.textbio p {
+  margin-top: 15px;
   line-height: 1.6;
-  text-align: justify;
+  color: #555;
 }
 
-#projectForm {
-  max-width: 600px;   /* biar gak kepanjangan */
-  margin: 0 auto;     /* auto = center horizontal */
-  background: #fff;   /* kasih background putih */
-  padding: 20px;
-  border-radius: 12px;
-  box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+/* Tombol bio */
+.buttbiowa {
+  background: #03cd43;
+  color: white;
+  border: 2px solid #03cd43;
+  border-radius: 10px;
+  padding: 10px 25px;
 }
 
-.form-label {
-    font-weight: bold;
+.buttbiocv {
+  display: inline-block;
+  margin: 10px 0;
+  background: black;
+  color: white;
+  border-radius: 10px;
+  padding: 10px 25px;
 }
 
-.judulmyproject{
-    font-weight: bold;
-    text-align: center;
+/* Lokasi + status */
+.location {
+  margin-top: 20px;
+  color: #555;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.availability {
+  margin-top: 6px;
+  color: #16a34a;
+  font-weight: 500;
+}
+
+/* ==========================
+   TECH STACK
+========================== */
+.tech-stack {
+  text-align: center;
+  margin-top: 60px;
+}
+
+.tech-icons {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 40px;
+  margin-top: 20px;
+}
+
+.tech-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  transition: transform 0.3s;
+}
+
+.tech-item img {
+  width: 60px;
+  height: 60px;
+  transition: transform 0.3s;
+}
+
+.tech-item:hover img {
+  transform: scale(1.2);
+}
+
+.tech-item p {
+  margin-top: 10px;
+  font-size: 0.95rem;
+  color: #333;
+  font-weight: 500;
 }

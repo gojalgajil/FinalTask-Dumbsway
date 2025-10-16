@@ -4,7 +4,7 @@ const { Pool } = pkg;
 const pool = new Pool({
   user: "postgres",       // ganti sesuai username PostgreSQL kamu
   host: "localhost",      // biasanya localhost
-  database: "projects",   // ganti sesuai nama database kamu
+  database: "portfolio_db",   // ganti sesuai nama database kamu
   password: "Gojal3009", // password PostgreSQL kamu
   port: 5432,             // default PostgreSQL port
 });
